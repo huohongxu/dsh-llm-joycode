@@ -1,0 +1,90 @@
+{
+  "name": "dsh-llm-joycode",
+  "displayName": "JoyCode",
+  "version": "1.3.0",
+  "description": "把本机 JoyCode CLI 的额度（joycode-shim，OpenAI 兼容）接进 DeepSeek Harness 模型选择器，并在设置页与侧栏提供诊断面板。",
+  "author": "hhx",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huohongxu/dsh-llm-joycode.git"
+  },
+  "homepage": "https://github.com/huohongxu/dsh-llm-joycode#readme",
+  "bugs": {
+    "url": "https://github.com/huohongxu/dsh-llm-joycode/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "joycode",
+    "joycoder",
+    "jd-cloud",
+    "openai-compatible",
+    "model-provider",
+    "llm"
+  ],
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "icon": "icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*": "./locale/*",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./server.mjs": "./server.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "joycode-shim": "./server.mjs"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "server.mjs",
+    "icon.svg",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "*",
+    "@deepseek-ai/dsh-llm-pi-ai": "*",
+    "@deepseek-ai/dsh-llm": "*",
+    "@earendil-works/pi-ai": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm-pi-ai": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-llm": {
+      "optional": true
+    },
+    "@earendil-works/pi-ai": {
+      "optional": true
+    }
+  }
+}

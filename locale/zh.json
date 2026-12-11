@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JoyCode",
+    "description": "把本机已登录的 JoyCode CLI 额度（joycode-shim，OpenAI 兼容）接进 DeepSeek Harness 的模型选择器，并在设置页与侧栏提供诊断面板。"
+  }
+}

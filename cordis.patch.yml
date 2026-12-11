@@ -1,0 +1,7 @@
+# 注册 JoyCode provider（不改变 profile 默认模型）。
+# shim 就在本包内（server.mjs）：插件启动时会自动拉起，无需手动常驻、无需额外配置。
+- insert:
+    - id: llm-joycode
+      name: dsh-llm-joycode
+      config:
+        baseUrl: http://127.0.0.1:8319/v1

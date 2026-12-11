@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "JoyCode",
+    "description": "Wires the quotas of the locally signed-in JoyCode CLI (joycode-shim, OpenAI compatible) into the DeepSeek Harness model picker, with a diagnostic page in Settings and the sidebar."
+  }
+}
