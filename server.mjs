@@ -119,8 +119,8 @@ function sendJson(res, status, body) {
   res.end(payload);
 }
 
-function sendError(res, status, message, type = 'upstream_error') {
-  sendJson(res, status, { error: { message: String(message), type, code: null, param: null } });
+function sendError(res, status, message, type = 'upstream_error', code = null) {
+  sendJson(res, status, { error: { message: String(message), type, code, param: null } });
 }
 
 async function readBody(req, limit = 32 * 1024 * 1024) {
@@ -201,21 +201,59 @@ async function chat(req, res) {
     return res.end(text);
   }
 
-  // 流式：直接透传 SSE 字节流。
+  // 流式：先看一眼首块。JoyCode 网关在「账号没有模型权限」这类业务错误上
+  // 会返回 HTTP 200 + text/event-stream，但 body 其实是一整段 JSON
+  // （{"error":{"code":"AI_GRAY_ACCESS_DENIED",...}}），不是 SSE。
+  // 直接透传会让客户端收到一个永远等不到 finish_reason 的空流，
+  // 上层只会报「Stream ended without finish_reason」，真正的原因被吞掉。
   if (!upstream.ok || !upstream.body) {
     const text = await upstream.text().catch(() => '');
     return sendError(res, upstream.status || 502, text.slice(0, 500));
   }
+  const reader = upstream.body.getReader();
+  const onClose = () => reader.cancel().catch(() => {});
+  res.on('close', onClose);
+
+  let first;
+  try {
+    first = await reader.read();
+  } catch (e) {
+    res.off('close', onClose);
+    return sendError(res, 502, `JoyCode 网关流读取失败：${e?.message ?? e}`);
+  }
+
+  // 首块不是 SSE（不以 data:/event:/id:/: 开头）且能解析出 error，按上游错误处理。
+  const head = first.done ? '' : Buffer.from(first.value).toString('utf8').trimStart();
+  if (head !== '' && !/^(data|event|id|retry|:)/.test(head)) {
+    // 剩下的字节仍要从同一个 reader 取：`upstream.body` 已被它锁定。
+    const tail = [];
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        tail.push(Buffer.from(value));
+      }
+    } catch { /* 读不全也不影响报错 */ }
+    res.off('close', onClose);
+    const text = `${head}${Buffer.concat(tail).toString('utf8')}`;
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* ignore */ }
+    const error = json?.error;
+    if (error !== undefined && error !== null) {
+      const code = typeof error.code === 'string' ? error.code : null;
+      return sendError(res, 502, error.message || JSON.stringify(error), 'upstream_error', code);
+    }
+    return sendError(res, 502, text.slice(0, 500));
+  }
+
   res.writeHead(200, {
     'content-type': 'text/event-stream; charset=utf-8',
     'cache-control': 'no-cache, no-transform',
     connection: 'keep-alive',
     'x-accel-buffering': 'no',
   });
-  const reader = upstream.body.getReader();
-  const onClose = () => reader.cancel().catch(() => {});
-  res.on('close', onClose);
   try {
+    if (!first.done) res.write(first.value);
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
